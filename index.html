@@ -81,7 +81,29 @@ async function overview(){
 }
 async function users(){
  const l=await rpc('admin_list',{p_kind:'users'});
- $('#main').innerHTML='<h2>Accounts</h2>'+table(['ID','Name','Username','Stars','Posts','Last seen','Status',''],l.map(u=>[u.id,esc(u.name)+(u.verified?' ✔':'')+(u.fake?' <i class="mute">test</i>':''),esc(u.username||'-'),u.stars,u.posts,u.seen?date(u.seen):'-',u.blocked?'Blocked':'Active',`<button onclick="verify(${u.id},${!u.verified})">${u.verified?'Unverify':'Verify'}</button><button onclick="block(${u.id},${!u.blocked})">${u.blocked?'Unblock':'Block'}</button><button onclick="fid=${u.id};go('activity')">Activity</button><button class="red" onclick="del(${u.id})">Delete</button>`]));
+ $('#main').innerHTML='<h2>Accounts</h2>'+table(['ID','Name','Username','Stars','Posts','Last seen','Status',''],l.map(u=>[u.id,esc(u.name)+(u.verified?' ✔':'')+(u.fake?' <i class="mute">test</i>':''),esc(u.username||'-'),u.stars,u.posts,u.seen?date(u.seen):'-',u.blocked?'Blocked':'Active',`<button onclick="acct(${u.id})">Details</button><button onclick="verify(${u.id},${!u.verified})">${u.verified?'Unverify':'Verify'}</button><button onclick="block(${u.id},${!u.blocked})">${u.blocked?'Unblock':'Block'}</button><button onclick="fid=${u.id};go('activity')">Activity</button><button class="red" onclick="del(${u.id})">Delete</button>`]));
+}
+const acct=id=>{document.querySelectorAll('aside button').forEach(b=>b.classList.toggle('on',b.dataset.t==='users'));run(account)(id)};
+const kv=r=>`<div class="scroll"><table><tbody>${r.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>`;
+const yes=v=>v?'Yes':'No';
+const AUD={all:'Everyone',following:'People they follow',none:'Nobody',me:'Only the account owner'};
+async function account(id){
+ const a=await rpc('admin_account',{p_id:id}),u=a.user;
+ if(!u){$('#main').innerHTML='<h2>Account not found</h2>';return}
+ const sec=(t,h)=>`<h2 style="margin-top:26px">${t}</h2>${h}`;
+ const names=l=>table(['Username'],l.map(x=>['@'+esc(x.username)]));
+ const dated=l=>table(['Username','Date'],l.map(x=>['@'+esc(x.username),date(x.created)]));
+ $('#main').innerHTML=`<button onclick="go('users')">← Accounts</button><div style="display:flex;gap:14px;align-items:center;margin:16px 0">${u.avatar?`<img src="${esc(u.avatar)}" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`:''}<div><h2 style="margin:0">${esc(u.name)}${u.verified?' ✔':''}${u.fake?' <i class="mute">test</i>':''}</h2><div class="mute">@${esc(u.username)} · ID ${u.id}</div></div></div>`
+  +kv([['Bio',esc(u.bio)||'-'],['Gender',esc(u.gender||'-')],['Email',esc(u.email||'-')],['Password set',yes(u.has_password)],['Verified',yes(u.verified)],['Status',u.blocked?'Blocked':'Active'],['Test account',yes(u.fake)],['Created',date(u.created)],['Last seen',u.seen?date(u.seen):'-'],['Stars balance',u.stars],['Name changed',u.name_changed?date(u.name_changed):'-'],['Username changed',u.username_changed?date(u.username_changed):'-'],['Who can message',AUD[u.dm]],['Following list visible to',AUD[u.show_following]],['Likes visible to',AUD[u.show_likes]],['Posts',u.posts],['Followers',u.followers],['Following',u.following],['Likes given',u.likes],['Comments',u.comments],['Messages sent',u.messages]])
+  +sec('Devices',table(['Last active','First seen','IP','Device','OS','Platform','Version','Language','Time zone','Screen','Visits','User agent'],a.devices.map(d=>[date(d.last_seen),date(d.first_seen),esc(d.ip),esc(d.info.device||'-'),esc(d.info.os||'-'),esc(d.info.platform||'-'),esc(d.info.version||'-'),esc(d.info.lang||'-'),esc(d.info.tz||'-'),esc(d.info.screen||'-'),d.visits,esc(d.info.ua||'-')])))
+  +sec('Wallet',table(['Date','Type','Stars','Status'],a.wallet.map(t=>[date(t.created),esc(t.kind),t.stars,esc(t.status||'-')])))
+  +sec('Blocked by this account',dated(a.blocked))
+  +sec('Blocked this account',dated(a.blocked_by))
+  +sec('Following',names(a.following))
+  +sec('Followers',names(a.followers))
+  +sec('Posts',table(['Date','Type','Caption','Price','Views','Likes','Comments','Status'],a.posts.map(p=>[date(p.created),esc(p.kind),esc(p.caption||'-'),p.price||'-',p.views,p.likes,p.comments,p.deleted?'Deleted':'Active'])))
+  +sec('Comments',table(['Date','Post','Comment','Status'],a.comments.map(c=>[date(c.created),c.post,esc(c.body),c.deleted?'Deleted':'Active'])))
+  +sec('History',table(['Time','Action','Details'],a.history.map(e=>[date(e.created),esc(e.action),esc(JSON.stringify(e.detail).slice(0,200))])));
 }
 async function payments(){
  const l=await rpc('admin_list',{p_kind:'payments'});
