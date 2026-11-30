@@ -5,117 +5,171 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
 :root{--bg:#0e0f13;--card:#171921;--line:#252835;--text:#f2f3f7;--mute:#8b90a3;--acc:#6c7bff;--red:#ff5a6a}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--text);font:14px/1.4 system-ui,sans-serif}
-#login{max-width:320px;margin:20vh auto;padding:0 16px}
-#app{display:flex;min-height:100vh}
-aside{width:180px;background:var(--card);border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px}
-aside button{text-align:left}
-main{flex:1;padding:20px;min-width:0}
-h2{margin-bottom:14px}
-button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
-button.on,button.pri{background:var(--acc);border-color:var(--acc)}
-button.red{color:var(--red)}
-input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px;font:inherit;margin:4px 0 12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
-.card b{font-size:24px}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{color:var(--mute);font-weight:500}
-td button{margin-right:6px;padding:4px 8px}
+body{background:var(--bg);color:var(--text);font:15px/1.4 system-ui,sans-serif}
+h2{font-size:20px}
+h3{margin:26px 0 8px;font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 14px;font:inherit;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc)}
+button:disabled{opacity:.6}
+input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px;font:inherit;margin:4px 0 12px}
+.red{color:var(--red)}
 .mute{color:var(--mute)}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
-.gi{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:12px}
-.gi img,.gi video{width:100%;height:180px;object-fit:cover;display:block;background:#000}
-.gi div{padding:8px}
-.del{color:var(--red)}
+.small{font-size:13px}
+.grow{flex:1;min-width:0}
+.link{cursor:pointer;text-decoration:underline}
 #toast{position:fixed;right:16px;top:16px;padding:10px 14px;border-radius:10px;display:none;z-index:9}
-@media(max-width:700px){#app{flex-direction:column}aside{width:auto;flex-direction:row;flex-wrap:wrap}}
+#login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 20px}
+#login input{max-width:340px;margin:0;padding:18px;font-size:24px;text-align:center}
+#login input:not(:placeholder-shown){letter-spacing:6px}
+#login button{width:100%;max-width:340px;padding:15px;font-size:17px}
+.info{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:20px 16px;font-size:18px;font-weight:600}
+.info span{transition:transform .2s}
+.info.open span{transform:rotate(180deg)}
+.infop{background:var(--card);border-bottom:1px solid var(--line);padding:6px 16px 12px}
+.infop .kv{max-width:528px;margin:0 auto}
+.pad{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.sq{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.sq button{aspect-ratio:1;font-size:19px;font-weight:600;border-radius:18px}
+.wide{width:100%;margin-bottom:12px;padding:16px;font-size:16px;font-weight:600;border-radius:14px}
+.bar{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.row .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.full{flex-basis:100%}
+.av{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}
+.av.big{width:72px;height:72px}
+.who{display:flex;gap:14px;align-items:center;margin:20px 0 4px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gi{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:12px}
+.gi img,.gi video{width:100%;height:160px;object-fit:cover;display:block;background:#000}
+.gi>div{padding:8px}
+.gi button{width:100%;margin-top:8px}
+.msg{width:fit-content;max-width:80%;padding:10px 14px;border-radius:16px;background:var(--card);margin:6px 0;overflow-wrap:anywhere}
+.msg.me{margin-left:auto;background:var(--acc)}
 </style>
 </head>
 <body>
 <div id="toast"></div>
 <div id="login">
-<h2>Admin</h2>
-<input id="pw" type="password" placeholder="Password">
+<input id="pw" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="Password" autocomplete="off">
 <button class="pri" id="in">Sign in</button>
 </div>
-<div id="app" hidden>
-<aside>
-<button data-t="overview" onclick="go('overview')">Overview</button>
-<button data-t="users" onclick="go('users')">Accounts</button>
-<button data-t="photos" onclick="go('photos')">Photos</button>
-<button data-t="activity" onclick="go('activity')">Activity</button>
-<button data-t="payments" onclick="go('payments')">Payments</button>
-<button data-t="withdrawals" onclick="go('withdrawals')">Withdrawals</button>
-<button data-t="settings" onclick="go('settings')">Bot &amp; Stars</button>
-<button data-t="tools" onclick="go('tools')">Test accounts</button>
-</aside>
-<main id="main"></main>
-</div>
+<main id="main" hidden></main>
 <script>
 const SB_URL='https://gocqxgtmzrsbicydxpyy.supabase.co';
 const KEY='sb_publishable_IxlI99CnUY4_inBEPGAfvQ_eK-5TSDE';
 const sb=supabase.createClient(SB_URL,KEY);
 let PW=sessionStorage.getItem('pw');
+let RATE={pack:100,usd:0};
+const stack=[];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ok)=>{const t=$('#toast');t.textContent=m;t.style.background=ok?'var(--acc)':'var(--red)';t.style.display='block';setTimeout(()=>t.style.display='none',3000)};
 const rpc=async(n,a={})=>{const{data,error}=await sb.rpc(n,{p_pw:PW,...a});if(error)throw error;return data};
 const run=fn=>async(...a)=>{try{return await fn(...a)}catch(e){toast(e.message||'Error')}};
-const date=d=>esc(new Date(d).toLocaleString());
-const table=(h,r)=>`<div class="scroll"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-const go=t=>{document.querySelectorAll('aside button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));run(views[t])()};
-const block=run(async(id,s)=>{await rpc('admin_block',{p_id:id,p_state:s});go('users')});
-const del=run(async id=>{if(!confirm('Delete this account and all its content?'))return;await rpc('admin_delete',{p_id:id});go('users')});
-const verify=run(async(id,s)=>{await rpc('admin_verify',{p_id:id,p_state:s});go('users')});
-const decide=run(async(id,s)=>{await rpc('admin_withdrawal',{p_id:id,p_status:s});go('withdrawals')});
-async function overview(){
- const s=await rpc('admin_stats');
- $('#main').innerHTML='<h2>Overview</h2><div class="grid">'+[['Accounts',s.users],['Blocked',s.blocked],['Posts',s.posts],['Revenue (Stars)',s.revenue],['Pending withdrawals',s.pending]].map(([k,v])=>`<div class="card"><div class="mute">${k}</div><b>${v}</b></div>`).join('')+'</div>';
+const dt=d=>esc(new Date(d).toLocaleString());
+const stars=n=>`${Number(n).toLocaleString()} ★${RATE.usd>0?` ($${(n/RATE.pack*RATE.usd).toFixed(2)})`:''}`;
+const avatar=(u,c='')=>u?`<img class="av ${c}" src="${esc(u)}" alt="">`:`<div class="av ${c}"></div>`;
+const media=p=>p.kind==='video'?`<video src="${esc(p.url)}#t=0.1" preload="metadata" controls></video>`:`<img src="${esc(p.url)}" loading="lazy" alt="">`;
+const kv=r=>r.map(([k,v])=>`<div class="kv"><span class="mute">${k}</span><span>${v}</span></div>`).join('');
+const digits=el=>{const v=el.value.replace(/\D/g,'');if(v!==el.value)el.value=v};
+const upload=async f=>{const p=crypto.randomUUID()+'.'+(f.name.split('.').pop()||'bin');const{error}=await sb.storage.from('media').upload(p,f,{contentType:f.type});if(error)throw error;return sb.storage.from('media').getPublicUrl(p).data.publicUrl};
+const render=()=>{const[f,a]=stack[stack.length-1];return run(f)(...a)};
+const nav=(f,...a)=>{stack.push([f,a]);return render()};
+const back=()=>{stack.pop();return render()};
+const page=(title,html)=>{$('#main').innerHTML=`<div class="pad"><div class="bar"><button onclick="back()">← Back</button><h2>${title}</h2></div>${html}</div>`};
+const device=d=>{
+ const i=d.info;
+ return`<div class="item"><div class="grow"><b>${esc(i.device||i.platform||'Unknown device')}</b><div class="mute small">${esc(i.os||'Unknown OS')} · Telegram ${esc(i.platform)} ${esc(i.version)}</div><div class="mute small">IP ${esc(d.ip)}</div><div class="mute small">${esc([i.lang,i.tz,i.screen].filter(Boolean).join(' · '))}</div><div class="mute small">First seen ${dt(d.first_seen)}</div><div class="mute small">Last active ${dt(d.last_seen)} · ${d.visits} visits</div><div class="mute small" style="overflow-wrap:anywhere">${esc(i.ua)}</div></div></div>`;
+};
+const verify=run(async(id,s)=>{await rpc('admin_verify',{p_id:id,p_state:s});render()});
+const block=run(async(id,s)=>{await rpc('admin_block',{p_id:id,p_state:s});render()});
+const decide=run(async(id,s)=>{await rpc('admin_withdrawal',{p_id:id,p_status:s});render()});
+const delPost=run(async id=>{await rpc('admin_post_delete',{p_id:id});render()});
+const delAccount=run(async id=>{if(!confirm('Delete this test account and all its content?'))return;await rpc('admin_delete',{p_id:id});back()});
+function home(){
+ $('#main').innerHTML=`<button class="info" id="ib">Admin Info<span>▾</span></button><div class="infop" id="ip" hidden></div><div class="pad"><div class="sq"><button onclick="nav(usersPage,'users')">User</button><button onclick="nav(withdrawalsPage)">Withdrawals</button><button onclick="nav(testPage)">Test accounts</button><button onclick="nav(usersPage,'blocked')">Blocked accounts</button></div><button class="wide" onclick="nav(photosPage)">All photos</button><button class="wide" onclick="nav(chatsPage)">All chats</button><button class="wide" onclick="nav(secretPage)">Secret settings</button><button class="wide" id="dl">Download everything</button></div>`;
+ $('#ib').onclick=run(async()=>{
+  const p=$('#ip'),b=$('#ib');
+  if(!p.hidden){p.hidden=true;b.classList.remove('open');return}
+  const s=await rpc('admin_info');
+  p.innerHTML=kv([['New accounts (24h)',s.new_24h],['Total accounts',s.accounts],['Stars received in total',stars(s.stars_in)],['Stars withdrawn in total',stars(s.withdrawn)],['Stars waiting for withdrawal',stars(s.pending)],['Verified accounts',s.verified]]);
+  p.hidden=false;
+  b.classList.add('open');
+ });
+ $('#dl').onclick=run(exportAll);
 }
-async function users(){
- const l=await rpc('admin_list',{p_kind:'users'});
- $('#main').innerHTML='<h2>Accounts</h2>'+table(['ID','Name','Username','Stars','Posts','Last seen','Status',''],l.map(u=>[u.id,esc(u.name)+(u.verified?' ✔':'')+(u.fake?' <i class="mute">test</i>':''),esc(u.username||'-'),u.stars,u.posts,u.seen?date(u.seen):'-',u.blocked?'Blocked':'Active',`<button onclick="acct(${u.id})">Details</button><button onclick="verify(${u.id},${!u.verified})">${u.verified?'Unverify':'Verify'}</button><button onclick="block(${u.id},${!u.blocked})">${u.blocked?'Unblock':'Block'}</button><button onclick="fid=${u.id};go('activity')">Activity</button><button class="red" onclick="del(${u.id})">Delete</button>`]));
+async function usersPage(kind){
+ const l=await rpc('admin_users',{p_kind:kind});
+ page(kind==='blocked'?'Blocked accounts':'Users',l.map(u=>`<div class="row" onclick="nav(userPage,${u.id})">${avatar(u.avatar)}<div class="grow"><b>${esc(u.name)}</b>${u.verified?' ✔':''}<div class="mute small">@${esc(u.username)}</div></div>${u.blocked&&kind!=='blocked'?'<span class="red small">Blocked</span>':''}</div>`).join('')||'<p class="mute">No accounts</p>');
 }
-const acct=id=>{document.querySelectorAll('aside button').forEach(b=>b.classList.toggle('on',b.dataset.t==='users'));run(account)(id)};
-const kv=r=>`<div class="scroll"><table><tbody>${r.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>`;
-const yes=v=>v?'Yes':'No';
-const AUD={all:'Everyone',following:'People they follow',none:'Nobody',me:'Only the account owner'};
-async function account(id){
- const a=await rpc('admin_account',{p_id:id}),u=a.user;
- if(!u){$('#main').innerHTML='<h2>Account not found</h2>';return}
- const sec=(t,h)=>`<h2 style="margin-top:26px">${t}</h2>${h}`;
- const names=l=>table(['Username'],l.map(x=>['@'+esc(x.username)]));
- const dated=l=>table(['Username','Date'],l.map(x=>['@'+esc(x.username),date(x.created)]));
- $('#main').innerHTML=`<button onclick="go('users')">← Accounts</button><div style="display:flex;gap:14px;align-items:center;margin:16px 0">${u.avatar?`<img src="${esc(u.avatar)}" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`:''}<div><h2 style="margin:0">${esc(u.name)}${u.verified?' ✔':''}${u.fake?' <i class="mute">test</i>':''}</h2><div class="mute">@${esc(u.username)} · ID ${u.id}</div></div></div>`
-  +kv([['Bio',esc(u.bio)||'-'],['Gender',esc(u.gender||'-')],['Email',esc(u.email||'-')],['Password set',yes(u.has_password)],['Verified',yes(u.verified)],['Status',u.blocked?'Blocked':'Active'],['Test account',yes(u.fake)],['Created',date(u.created)],['Last seen',u.seen?date(u.seen):'-'],['Stars balance',u.stars],['Name changed',u.name_changed?date(u.name_changed):'-'],['Username changed',u.username_changed?date(u.username_changed):'-'],['Who can message',AUD[u.dm]],['Following list visible to',AUD[u.show_following]],['Likes visible to',AUD[u.show_likes]],['Posts',u.posts],['Followers',u.followers],['Following',u.following],['Likes given',u.likes],['Comments',u.comments],['Messages sent',u.messages]])
-  +sec('Devices',table(['Last active','First seen','IP','Device','OS','Platform','Version','Language','Time zone','Screen','Visits','User agent'],a.devices.map(d=>[date(d.last_seen),date(d.first_seen),esc(d.ip),esc(d.info.device||'-'),esc(d.info.os||'-'),esc(d.info.platform||'-'),esc(d.info.version||'-'),esc(d.info.lang||'-'),esc(d.info.tz||'-'),esc(d.info.screen||'-'),d.visits,esc(d.info.ua||'-')])))
-  +sec('Wallet',table(['Date','Type','Stars','Status'],a.wallet.map(t=>[date(t.created),esc(t.kind),t.stars,esc(t.status||'-')])))
-  +sec('Blocked by this account',dated(a.blocked))
-  +sec('Blocked this account',dated(a.blocked_by))
-  +sec('Following',names(a.following))
-  +sec('Followers',names(a.followers))
-  +sec('Posts',table(['Date','Type','Caption','Price','Views','Likes','Comments','Status'],a.posts.map(p=>[date(p.created),esc(p.kind),esc(p.caption||'-'),p.price||'-',p.views,p.likes,p.comments,p.deleted?'Deleted':'Active'])))
-  +sec('Comments',table(['Date','Post','Comment','Status'],a.comments.map(c=>[date(c.created),c.post,esc(c.body),c.deleted?'Deleted':'Active'])))
-  +sec('History',table(['Time','Action','Details'],a.history.map(e=>[date(e.created),esc(e.action),esc(JSON.stringify(e.detail).slice(0,200))])));
+async function userPage(id){
+ const a=await rpc('admin_user',{p_id:id}),u=a.user;
+ if(!u){page('User','<p class="mute">Account not found</p>');return}
+ page('User',`<div class="two"><button onclick="verify(${u.id},${!u.verified})">${u.verified?'Unverify':'Verify'}</button><button class="${u.blocked?'':'red'}" onclick="block(${u.id},${!u.blocked})">${u.blocked?'Unblock':'Block'}</button></div><div class="who">${avatar(u.avatar,'big')}<div><h2>${esc(u.name)}${u.verified?' ✔':''}</h2><div class="mute">@${esc(u.username)} · ID ${u.id}</div></div></div><h3>Money</h3>${kv([['Balance',stars(u.balance)],['Deposited',stars(u.deposited)],['Withdrawn',stars(u.withdrawn)],['Pending withdrawal',stars(u.pending)]])}<h3>Account</h3>${kv([['Email',esc(u.email||'-')],['Password',u.has_password?'Set · stored securely'+(u.password_at?' · changed '+dt(u.password_at):''):'Not set'],['Created',dt(u.created)],['Last seen',u.seen?dt(u.seen):'-']])}<h3>Account history</h3>${a.history.map(h=>`<div class="item"><div class="grow"><div>${esc(h.label)}</div><div class="mute small">${dt(h.created)}</div></div></div>`).join('')}<h3>Devices</h3>${a.devices.map(device).join('')||'<p class="mute">No devices yet</p>'}`);
 }
-async function payments(){
- const l=await rpc('admin_list',{p_kind:'payments'});
- $('#main').innerHTML='<h2>Payments</h2>'+table(['Date','User','Post','Stars'],l.map(p=>[date(p.created),esc(p.name||'-'),p.post||'-',p.stars]));
+async function withdrawalsPage(){
+ const l=await rpc('admin_withdrawals');
+ const row=(w,b='')=>`<div class="item"><div class="grow"><b class="link" onclick="nav(userPage,${w.uid})">${esc(w.name)}</b><div class="mute small">@${esc(w.username)} · ${dt(w.created)}</div></div><b>${stars(w.stars)}</b>${b?`<div class="two full">${b}</div>`:''}</div>`;
+ const list=(items,b)=>items.map(w=>row(w,b&&b(w))).join('')||'<p class="mute">Nothing here</p>';
+ page('Withdrawals',`<h3>Pending</h3>${list(l.filter(w=>w.status==='pending'),w=>`<button onclick="decide(${w.id},'approved')">Approve</button><button class="red" onclick="decide(${w.id},'rejected')">Reject</button>`)}<h3>Withdrawn</h3>${list(l.filter(w=>w.status==='approved'))}`);
 }
-async function withdrawals(){
- const l=await rpc('admin_list',{p_kind:'withdrawals'});
- $('#main').innerHTML='<h2>Withdrawals</h2>'+table(['Date','User','Stars','Status',''],l.map(w=>[date(w.created),esc(w.name),w.stars,esc(w.status),w.status==='pending'?`<button onclick="decide(${w.id},'approved')">Approve</button><button class="red" onclick="decide(${w.id},'rejected')">Reject</button>`:'']));
+async function testPage(){
+ const l=await rpc('admin_users',{p_kind:'fake'});
+ page('Test accounts','<button class="pri wide" onclick="nav(newTestPage)">New test account</button>'+(l.map(u=>`<div class="row" onclick="nav(testAccountPage,${u.id})">${avatar(u.avatar)}<div class="grow"><b>${esc(u.name)}</b><div class="mute small">@${esc(u.username)}</div></div></div>`).join('')||'<p class="mute">No test accounts yet</p>'));
 }
-async function settings(){
+function newTestPage(){
+ page('New test account','<input id="tn" placeholder="Name" maxlength="50"><input id="tu" placeholder="Username" maxlength="24" autocapitalize="none"><input id="tb" placeholder="Bio" maxlength="200"><div class="mute small">Profile photo</div><input id="ta" type="file" accept="image/*"><button class="pri" id="tc">Create account</button>');
+ $('#tc').onclick=run(async()=>{
+  const f=$('#ta').files[0];
+  const id=await rpc('admin_test_create',{p_name:$('#tn').value,p_username:$('#tu').value,p_bio:$('#tb').value,p_avatar:f?await upload(f):''});
+  toast('Created',1);
+  stack.pop();
+  nav(testAccountPage,id);
+ });
+}
+async function testAccountPage(id){
+ const[a,l]=await Promise.all([rpc('admin_user',{p_id:id}),rpc('admin_posts',{p_uid:id})]);
+ const u=a.user,posts=l.filter(p=>!p.deleted);
+ if(!u){page('Test account','<p class="mute">Account not found</p>');return}
+ page('Test account',`<div class="who">${avatar(u.avatar,'big')}<div><h2>${esc(u.name)}</h2><div class="mute">@${esc(u.username)}</div>${u.bio?`<p>${esc(u.bio)}</p>`:''}<div class="mute small">${posts.length} post${posts.length===1?'':'s'}</div></div></div><h3>New post</h3><input id="pf" type="file" accept="image/*,video/*"><input id="pc" placeholder="Caption"><button class="pri" id="pu">Upload</button><h3>Posts</h3>${posts.length?`<div class="gal">${posts.map(p=>`<div class="gi">${media(p)}<div><div>${esc(p.caption)||'No caption'}</div><button class="red" onclick="delPost(${p.id})">Delete</button></div></div>`).join('')}</div>`:'<p class="mute">No posts yet</p>'}<button class="red wide" style="margin-top:26px" onclick="delAccount(${u.id})">Delete account</button>`);
+ $('#pu').onclick=run(async()=>{
+  const f=$('#pf').files[0];
+  if(!f)throw new Error('Choose a photo or video');
+  await rpc('admin_test_post',{p_uid:id,p_kind:f.type.startsWith('video')?'video':'photo',p_url:await upload(f),p_caption:$('#pc').value});
+  toast('Uploaded',1);
+  render();
+ });
+}
+async function photosPage(){
+ const l=await rpc('admin_posts');
+ page('All photos',l.length?'<div class="gal">'+l.map(p=>`<div class="gi">${media(p)}<div><b class="link" onclick="nav(${p.fake?'testAccountPage':'userPage'},${p.uid})">${esc(p.name)}</b><div class="mute">@${esc(p.username)}</div>${p.deleted?'<div class="red">DELETED</div>':''}<div>${esc(p.caption)}</div><div class="mute">${p.views} views · ${p.likes} likes · ${p.comments} comments${p.price?' · '+stars(p.price):''}</div><div class="mute">${dt(p.created)}</div></div></div>`).join('')+'</div>':'<p class="mute">No photos yet</p>');
+}
+async function chatsPage(){
+ const l=await rpc('admin_chats');
+ page('All chats',l.map(u=>`<div class="row" onclick="nav(peersPage,${u.id})">${avatar(u.avatar)}<div class="grow"><b>${esc(u.name)}</b>${u.verified?' ✔':''}<div class="mute small">@${esc(u.username)}</div></div><b>${u.chats}</b></div>`).join('')||'<p class="mute">No accounts</p>');
+}
+async function peersPage(id){
+ const a=await rpc('admin_peers',{p_uid:id});
+ page('Chats of '+esc(a.user.name),a.items.map(c=>`<div class="row" onclick="nav(threadPage,${id},${c.id})">${avatar(c.avatar)}<div class="grow"><b>@${esc(c.username)}</b>${c.verified?' ✔':''}<div class="mute small">${esc(c.last)}</div></div></div>`).join('')||'<p class="mute">No chats</p>');
+}
+async function threadPage(uid,peer){
+ const t=await rpc('admin_thread',{p_uid:uid,p_peer:peer});
+ page(`@${esc(t.user.username)} ↔ @${esc(t.peer.username)}`,t.items.map(m=>`<div class="msg${m.mine?' me':''}">${esc(m.body)}</div>`).join('')||'<p class="mute">No messages</p>');
+}
+async function secretPage(){
  const s=await rpc('admin_settings');
- $('#main').innerHTML=`<h2>Bot &amp; Stars payments</h2><label class="mute">Bot token</label><input id="bt" value="${esc(s.bot_token)}"><label class="mute">Platform fee (%)</label><input id="fee" type="number" min="0" max="100" value="${esc(s.fee)}"><label class="mute">Verification price (Stars)</label><input id="vp" type="number" min="1" value="${esc(s.verify_price||'500')}"><button class="pri" id="sv">Save and connect Stars payments</button><h2 style="margin-top:28px">Admin password</h2><input id="np" type="password" placeholder="New password (8+ characters)"><button id="cp">Change password</button>`;
+ page('Secret settings',`<h3>Bot &amp; payments</h3><div class="mute small">Bot token</div><input id="bt" value="${esc(s.bot_token)}"><div class="mute small">Platform fee (%)</div><input id="fee" type="number" min="0" max="100" value="${esc(s.fee)}"><div class="mute small">Verification price (Stars)</div><input id="vp" type="number" min="1" value="${esc(s.verify_price||'500')}"><p class="mute small" id="vu" style="margin-bottom:12px"></p><button class="pri" id="sv">Save and connect Stars payments</button><h3>Star price</h3><div class="two"><div><div class="mute small">Stars</div><input id="sp" type="number" min="1" value="${esc(s.star_pack||'100')}"></div><div><div class="mute small">Price in $</div><input id="su" type="number" min="0" step="0.01" value="${esc(s.star_usd||'0')}"></div></div><button class="pri" id="ss">Save price</button><h3>Admin password</h3><input id="np" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="New password (8+ digits)" oninput="digits(this)"><button id="cp">Change password</button>`);
+ const hint=()=>{$('#vu').textContent=RATE.usd>0?'= '+stars(+$('#vp').value||0):''};
+ $('#vp').oninput=hint;
+ hint();
  $('#sv').onclick=run(async()=>{
   const token=$('#bt').value.trim(),secret=crypto.randomUUID().replaceAll('-','');
   await rpc('admin_set',{p_key:'bot_token',p_value:token});
@@ -126,6 +180,14 @@ async function settings(){
   if(!r.ok)throw new Error(r.description);
   toast('Connected',1);
  });
+ $('#ss').onclick=run(async()=>{
+  const pack=+$('#sp').value,price=+$('#su').value;
+  await rpc('admin_set',{p_key:'star_pack',p_value:String(pack)});
+  await rpc('admin_set',{p_key:'star_usd',p_value:String(price)});
+  RATE={pack,usd:price};
+  hint();
+  toast('Saved',1);
+ });
  $('#cp').onclick=run(async()=>{
   const n=$('#np').value;
   await rpc('admin_password',{p_new:n});
@@ -134,30 +196,46 @@ async function settings(){
   toast('Password changed',1);
  });
 }
-function tools(){
- $('#main').innerHTML='<h2>Test accounts</h2><p class="mute" style="margin-bottom:12px">Creates fake accounts, each with three posts (one paid).</p><input id="n" type="number" min="1" max="50" value="10"><button class="pri" id="mk">Create fake accounts</button> <button class="red" id="rm">Delete all fake accounts</button>';
- $('#mk').onclick=run(async()=>{await rpc('admin_fake',{p_count:+$('#n').value});toast('Created',1)});
- $('#rm').onclick=run(async()=>{if(!confirm('Delete all fake accounts?'))return;await rpc('admin_purge_fake');toast('Deleted',1)});
-}
-let fid='';
-async function photos(){
- const l=await rpc('admin_posts');
- $('#main').innerHTML='<h2>Photos</h2><div class="gal">'+l.map(p=>`<div class="gi">${p.kind==='video'?`<video src="${esc(p.url)}#t=0.1" preload="metadata" controls></video>`:`<img src="${esc(p.url)}" loading="lazy">`}<div><b>@${esc(p.username||'deleted')}</b>${p.deleted?' <span class="del">DELETED</span>':''}<br>${esc(p.caption)}<br><span class="mute">${p.views} views · ${p.likes} likes · ${p.comments} comments${p.price?' · '+p.price+' Stars':''}<br>${date(p.created)}</span></div></div>`).join('')+'</div>';
-}
-async function activity(){
- const f=fid;
- fid='';
- $('#main').innerHTML=`<h2>Activity</h2><input id="fu" placeholder="Account ID (empty = everyone)" value="${esc(f)}"><button class="pri" id="fl">Load</button><div id="out" style="margin-top:14px"></div>`;
- const load=run(async()=>{
-  const v=$('#fu').value.trim();
-  const l=await rpc('admin_activity',v?{p_uid:+v}:{});
-  $('#out').innerHTML=table(['Time','Account','Action','Details'],l.map(e=>[date(e.created),esc(e.username||e.uid||'-'),esc(e.action),esc(JSON.stringify(e.detail).slice(0,160))]));
- });
- $('#fl').onclick=load;
- await load();
-}
-const views={overview,users,photos,activity,payments,withdrawals,settings,tools};
-const enter=async()=>{await rpc('admin_stats');$('#login').hidden=true;$('#app').hidden=false;go('overview')};
+const exportAll=async()=>{
+ const b=$('#dl');
+ b.disabled=true;
+ try{
+  b.textContent='Preparing...';
+  const d=await rpc('admin_export');
+  const names=Object.fromEntries(d.users.map(u=>[u.id,u.username]));
+  const base=SB_URL+'/storage/v1/object/public/';
+  const files=[...d.posts.map(p=>[p.url,`media/${names[p.uid]}/${p.id}`]),...d.users.map(u=>[u.avatar,`avatars/${u.username}`])].filter(([u])=>u&&u.startsWith(base));
+  const zip=new JSZip();
+  zip.file('data.json',JSON.stringify(d,null,2));
+  let done=0,failed=0;
+  for(let i=0;i<files.length;i+=6){
+   await Promise.all(files.slice(i,i+6).map(async([u,p])=>{
+    const r=await fetch(u).catch(()=>null);
+    if(r&&r.ok)zip.file(p+'.'+u.split('?')[0].split('.').pop(),await r.blob());
+    else failed++;
+    b.textContent=`Downloading ${++done}/${files.length}`;
+   }));
+  }
+  const url=URL.createObjectURL(await zip.generateAsync({type:'blob'}));
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`export-${new Date().toISOString().slice(0,10)}.zip`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  toast(failed?`Done, ${failed} files could not be downloaded`:'Done',!failed);
+ }finally{
+  b.disabled=false;
+  b.textContent='Download everything';
+ }
+};
+const enter=async()=>{
+ const s=await rpc('admin_settings');
+ RATE={pack:+s.star_pack||100,usd:+s.star_usd||0};
+ $('#login').hidden=true;
+ $('#main').hidden=false;
+ stack.length=0;
+ nav(home);
+};
 $('#in').onclick=run(async()=>{
  PW=$('#pw').value;
  try{await enter();sessionStorage.setItem('pw',PW)}catch(e){PW=null;throw e}
